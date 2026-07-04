@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingCart, Package, Users, Boxes,
-  Megaphone, BarChart3, FileText, Bot, Settings,
+  Megaphone, BarChart3, FileText, Bot, Settings, Truck, Factory,
 } from "lucide-react";
 
 export const ADMIN_NAV = [
@@ -10,6 +10,8 @@ export const ADMIN_NAV = [
     { label: "Produk", href: "/admin/products", icon: Package },
     { label: "Pelanggan", href: "/admin/customers", icon: Users },
     { label: "Inventaris", href: "/admin/inventory", icon: Boxes },
+    { label: "Jasa Pengiriman", href: "/admin/shipping", icon: Truck },
+    { label: "Supplier", href: "/admin/suppliers", icon: Factory },
   ]},
   { section: "Pertumbuhan", items: [
     { label: "Marketing", href: "/admin/marketing", icon: Megaphone },

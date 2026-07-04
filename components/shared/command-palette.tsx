@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Boxes, Megaphone,
-  BarChart3, FileText, Bot, Settings, Home, Search, Sparkles,
+  BarChart3, FileText, Bot, Settings, Home, Search, Sparkles, Truck, Factory,
 } from "lucide-react";
 import { useUIStore } from "@/lib/store/ui-store";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -28,6 +28,8 @@ const GROUPS = [
       { icon: Package, label: "Produk", href: "/admin/products" },
       { icon: Users, label: "Pelanggan", href: "/admin/customers" },
       { icon: Boxes, label: "Inventaris", href: "/admin/inventory" },
+      { icon: Truck, label: "Jasa Pengiriman", href: "/admin/shipping" },
+      { icon: Factory, label: "Supplier", href: "/admin/suppliers" },
       { icon: Megaphone, label: "Marketing", href: "/admin/marketing" },
       { icon: BarChart3, label: "Analytics", href: "/admin/analytics" },
       { icon: FileText, label: "Laporan", href: "/admin/reports" },

@@ -3,30 +3,26 @@ import type {
   Conversation,
   RecentAction,
   Supplier,
-  Warehouse,
 } from "@/types";
 import { CITIES, daysAgo, makeRng } from "./seed";
 
 const rng = makeRng(9090);
 
-export const suppliers: Supplier[] = Array.from({ length: 8 }, (_, i) => {
+const SUPPLIER_NAMES = [
+  "Sumber", "Mitra", "Cahaya", "Berkah", "Jaya",
+  "Sentosa", "Makmur", "Prima", "Abadi",
+];
+export const suppliers: Supplier[] = SUPPLIER_NAMES.map((n, i) => {
   const loc = rng.pick(CITIES);
   return {
     id: `sup-${i + 1}`,
-    name: `PT ${["Sumber", "Mitra", "Cahaya", "Berkah", "Jaya", "Sentosa", "Makmur", "Prima"][i]} Distribusi`,
+    name: `PT ${n} Distribusi`,
     contact: `08${rng.int(11, 89)}${rng.int(1000000, 9999999)}`,
     city: loc.city,
     productsSupplied: rng.int(8, 45),
     onTimeRate: rng.int(82, 99),
   };
 });
-
-export const warehouses: Warehouse[] = [
-  { id: "wh-1", name: "Gudang Pusat Jakarta", city: "Jakarta", capacity: 10000, used: 7420 },
-  { id: "wh-2", name: "Gudang Regional Surabaya", city: "Surabaya", capacity: 6000, used: 3180 },
-  { id: "wh-3", name: "Gudang Regional Bandung", city: "Bandung", capacity: 4000, used: 3650 },
-  { id: "wh-4", name: "Gudang Regional Medan", city: "Medan", capacity: 3000, used: 1240 },
-];
 
 const baseNotifications: Omit<AppNotification, "id">[] = [
   { type: "order", title: "Pesanan Baru", message: "INV/2026/1099 menunggu diproses", time: daysAgo(0), read: false },

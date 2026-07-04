@@ -1,45 +1,51 @@
 "use client";
 
 import { useMemo } from "react";
-import { AlertTriangle, PackageX, Warehouse as WarehouseIcon, Truck } from "lucide-react";
+import { AlertTriangle, PackageX, Layers, Wallet } from "lucide-react";
 import { useDataStore } from "@/lib/store/data-store";
-import { suppliers, warehouses } from "@/lib/mock/misc";
+import { categories } from "@/lib/mock/data";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/admin/stat-card";
-import { ChartCard } from "@/components/admin/charts";
+import { ChartCard, HorizontalBars } from "@/components/admin/charts";
 import { ProductThumb } from "@/components/shared/product-thumb";
-import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { formatNumber, formatIDR } from "@/lib/format";
+import { toast } from "sonner";
 
 export default function InventoryPage() {
   const products = useDataStore((s) => s.products);
 
-  const { low, out } = useMemo(() => ({
-    low: products.filter((p) => p.stock > 0 && p.stock <= 10),
-    out: products.filter((p) => p.stock === 0),
-  }), [products]);
-
-  const totalUnits = products.reduce((s, p) => s + p.stock, 0);
+  const { low, out, totalUnits, stockValue, byCategory } = useMemo(() => {
+    const low = products.filter((p) => p.stock > 0 && p.stock <= 10);
+    const out = products.filter((p) => p.stock === 0);
+    const totalUnits = products.reduce((s, p) => s + p.stock, 0);
+    const stockValue = products.reduce((s, p) => s + p.stock * p.price, 0);
+    const map: Record<string, number> = {};
+    products.forEach((p) => {
+      map[p.categoryName] = (map[p.categoryName] || 0) + p.stock;
+    });
+    const byCategory = categories
+      .map((c) => ({ label: c.name, value: map[c.name] || 0 }))
+      .sort((a, b) => b.value - a.value);
+    return { low, out, totalUnits, stockValue, byCategory };
+  }, [products]);
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Inventaris" description="Pantau stok, gudang, dan supplier" />
+      <PageHeader title="Inventaris" description="Pantau level stok produk toko" />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Unit Stok" value={formatNumber(totalUnits)} icon={WarehouseIcon} tint="primary" />
+        <StatCard label="Total Unit Stok" value={formatNumber(totalUnits)} icon={Layers} tint="primary" />
+        <StatCard label="Nilai Inventaris" value={formatIDR(stockValue, { compact: true })} icon={Wallet} tint="blue" />
         <StatCard label="Stok Menipis" value={formatNumber(low.length)} icon={AlertTriangle} tint="orange" hint="≤ 10 unit" />
         <StatCard label="Stok Habis" value={formatNumber(out.length)} icon={PackageX} tint="pink" />
-        <StatCard label="Supplier Aktif" value={formatNumber(suppliers.length)} icon={Truck} tint="blue" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Low stock */}
-        <ChartCard title="Stok Menipis" subtitle="Perlu segera restock">
+        <ChartCard title="Stok Menipis" subtitle="Perlu segera restock"
+          action={<Badge variant="warning">{low.length} item</Badge>}>
           <div className="space-y-3">
             {low.slice(0, 6).map((p) => (
               <div key={p.id} className="flex items-center gap-3">
@@ -49,14 +55,18 @@ export default function InventoryPage() {
                   <div className="text-xs text-muted">{p.sku}</div>
                 </div>
                 <Badge variant="warning">Sisa {p.stock}</Badge>
+                <Button variant="secondary" size="sm" onClick={() => toast.success(`Permintaan restock "${p.name}" dikirim`)}>
+                  Restock
+                </Button>
               </div>
             ))}
-            {low.length === 0 && <p className="py-6 text-center text-sm text-body">Semua stok aman ✓</p>}
+            {low.length === 0 && <p className="py-6 text-center text-sm text-body">Semua stok aman.</p>}
           </div>
         </ChartCard>
 
         {/* Out of stock */}
-        <ChartCard title="Stok Habis" subtitle="Tidak tersedia untuk dijual">
+        <ChartCard title="Stok Habis" subtitle="Tidak tersedia untuk dijual"
+          action={<Badge variant="danger">{out.length} item</Badge>}>
           <div className="space-y-3">
             {out.slice(0, 6).map((p) => (
               <div key={p.id} className="flex items-center gap-3">
@@ -66,59 +76,19 @@ export default function InventoryPage() {
                   <div className="text-xs text-muted">{p.sku}</div>
                 </div>
                 <Badge variant="danger">Habis</Badge>
+                <Button variant="secondary" size="sm" onClick={() => toast.success(`Permintaan restock "${p.name}" dikirim`)}>
+                  Restock
+                </Button>
               </div>
             ))}
-            {out.length === 0 && <p className="py-6 text-center text-sm text-body">Tidak ada yang habis ✓</p>}
+            {out.length === 0 && <p className="py-6 text-center text-sm text-body">Tidak ada yang habis.</p>}
           </div>
         </ChartCard>
       </div>
 
-      {/* Warehouses */}
-      <ChartCard title="Kapasitas Gudang" subtitle="Utilisasi per lokasi">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {warehouses.map((w) => {
-            const pct = Math.round((w.used / w.capacity) * 100);
-            return (
-              <div key={w.id} className="rounded-md border border-border p-4">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-medium text-heading">{w.name}</div>
-                  <span className={cn("text-sm font-semibold", pct > 85 ? "text-danger" : pct > 60 ? "text-sale" : "text-success")}>{pct}%</span>
-                </div>
-                <div className="mt-1 text-xs text-muted">{formatNumber(w.used)} / {formatNumber(w.capacity)} unit</div>
-                <Progress value={pct} className="mt-2" indicatorClassName={cn(pct > 85 ? "bg-danger" : pct > 60 ? "bg-sale" : "bg-success")} />
-              </div>
-            );
-          })}
-        </div>
-      </ChartCard>
-
-      {/* Suppliers */}
-      <ChartCard title="Supplier" subtitle="Mitra distribusi">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Supplier</TableHead>
-              <TableHead>Kota</TableHead>
-              <TableHead>Produk</TableHead>
-              <TableHead>On-Time Rate</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {suppliers.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className="font-medium">{s.name}</TableCell>
-                <TableCell className="text-body">{s.city}</TableCell>
-                <TableCell className="text-body">{s.productsSupplied}</TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Progress value={s.onTimeRate} className="w-24" />
-                    <span className="text-sm font-medium text-heading">{s.onTimeRate}%</span>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      {/* Stock by category */}
+      <ChartCard title="Distribusi Stok per Kategori" subtitle="Total unit tersedia per kategori">
+        <HorizontalBars data={byCategory} formatter={(v) => formatNumber(v) + " unit"} />
       </ChartCard>
     </div>
   );
